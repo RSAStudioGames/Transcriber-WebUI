@@ -38,14 +38,6 @@ If you wish to try this on Colab, you can do it in [here](https://colab.research
 
 # Installation and Running
 
-- ## Running with Pinokio
-
-The app is able to run with [Pinokio](https://github.com/pinokiocomputer/pinokio).
-
-1. Install [Pinokio Software](https://program.pinokio.computer/#/?id=install).
-2. Open the software and search for Whisper-WebUI and install it.
-3. Start the Whisper-WebUI and connect to the `http://localhost:7860`.
-
 - ## Running with Docker 
 
 1. Install and launch [Docker-Desktop](https://www.docker.com/products/docker-desktop/).
