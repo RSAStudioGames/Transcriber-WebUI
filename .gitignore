@@ -6,9 +6,11 @@
 **/.idea/
 **/.pytest_cache/
 **/venv/
+**/.venv/
 **/__pycache__/
 outputs/
 models/
 modules/yt_tmp.wav
 configs/default_parameters.yaml
 configs/default_parameters.yaml
+*.kate-swp
