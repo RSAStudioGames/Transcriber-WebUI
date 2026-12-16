@@ -62,7 +62,7 @@ docker compose up
 
 5. Connect to the WebUI with your browser at `http://localhost:7860`
 
-If needed, update the [`docker-compose.yaml`](https://github.com/jhj0517/Whisper-WebUI/blob/master/docker-compose.yaml) to match your environment.
+If needed, update the [`docker-compose.yaml`](https://github.com/jhj0517/Whisper-WebUI/blob/master/docker-compose.yaml) to match your environment for GPU or CPU-only support.
 
 - ## Run Locally
 
@@ -86,8 +86,8 @@ After installing FFmpeg, **make sure to add the `FFmpeg/bin` folder to your syst
 ```shell
 git clone https://github.com/jhj0517/Whisper-WebUI.git
 ```
-2. Run `install.bat` or `install.sh` to install dependencies. (It will create a `venv` directory and install dependencies there.)
-3. Start WebUI with `start-webui.bat` or `start-webui.sh` (It will run `python app.py` after activating the venv)
+2. Run `cd Whisper-WebUI`, then `uv venv --python 3.12` and `uv pip install -r requirements.txt`.
+3. Start the WebUI with `uv run app.py`.
 
 And you can also run the project with command line arguments if you like to, see [wiki](https://github.com/jhj0517/Whisper-WebUI/wiki/Command-Line-Arguments) for a guide to arguments.
 
