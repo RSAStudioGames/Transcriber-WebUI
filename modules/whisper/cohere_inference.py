@@ -95,11 +95,23 @@ def _segments(result, duration: float) -> list[Segment]:
     return segments
 
 
+def _select_backend(runtime) -> str:
+    if not runtime.backend_available("cuda"):
+        return "auto"
+    if runtime.native_provider() == "transcribe-cpp-native-cu12":
+        # The CUDA 12 wheel can enumerate GPUs older than its compiled kernels.
+        import torch
+
+        if torch.version.cuda and torch.cuda.is_available() and torch.cuda.get_device_capability(0) < (7, 5):
+            return "vulkan" if runtime.backend_available("vulkan") else "cpu"
+    return "cuda"
+
+
 class CohereInference:
     def __init__(self, model_name: str):
-        from transcribe_cpp import Model
+        import transcribe_cpp
 
-        self.model = Model(cohere_model_path(model_name))
+        self.model = transcribe_cpp.Model(cohere_model_path(model_name), backend=_select_backend(transcribe_cpp))
 
     def transcribe(self, audio, language: str | None) -> list[Segment]:
         if not isinstance(audio, np.ndarray):
