@@ -56,9 +56,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Whisper-WebUI-Backend",
+    title="Transcriber-WebUI-Backend",
     description=f"""
-    REST API for Whisper-WebUI. Swagger UI is available via /docs or root URL with redirection. Redoc is available via /redoc. 
+    REST API for Transcriber-WebUI. Swagger UI is available via /docs or root URL with redirection. Redoc is available via /redoc.
     """,
     version="0.0.1",
     lifespan=lifespan,

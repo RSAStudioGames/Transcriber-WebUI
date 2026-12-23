@@ -41,7 +41,7 @@ CSS = """
 """
 
 MARKDOWN = """
-### [Whisper-WebUI](https://github.com/jhj0517/Whsiper-WebUI)
+### [Transcriber-WebUI](https://github.com/RSAStudioGames/Whisper-WebUI)
 """
 
 

@@ -35,6 +35,9 @@ en:
   Youtube: Youtube
   Record with Mic: Record with Mic
   Mic: Mic
+  Live Transcription: Live Transcription
+  Lookahead: Lookahead
+  Clear: Clear
   Upload Subtitle Files to translate here: Upload Subtitle Files to translate here
   Your Auth Key (API KEY): Your Auth Key (API KEY)
   Source Language: Source Language
@@ -85,6 +88,9 @@ ko:
   Youtube: 유튜브
   Record with Mic: 마이크로 녹음하세요
   Mic: 마이크
+  Live Transcription: 실시간 전사
+  Lookahead: 미리 읽기
+  Clear: 지우기
   Upload Subtitle Files to translate here: 번역할 자막 파일을 업로드 하세요
   Your Auth Key (API KEY): DeepL API 키
   Source Language: 원본 언어
@@ -137,6 +143,9 @@ ja:
   Youtube: Youtube
   Record with Mic: Record with Mic
   Mic: Mic
+  Live Transcription: リアルタイム文字起こし
+  Lookahead: 先読み時間
+  Clear: クリア
   Upload Subtitle Files to translate here: Upload Subtitle Files to translate here
   Your Auth Key (API KEY): Your Auth Key (API KEY)
   Source Language: Source Language
@@ -190,6 +199,9 @@ es:
   Youtube: Youtube
   Record with Mic: Record with Mic
   Mic: Mic
+  Live Transcription: Transcripción en directo
+  Lookahead: Anticipación
+  Clear: Borrar
   Upload Subtitle Files to translate here: Upload Subtitle Files to translate here
   Your Auth Key (API KEY): Your Auth Key (API KEY)
   Source Language: Source Language
@@ -246,6 +258,9 @@ fr:
   Youtube: Youtube
   Record with Mic: Enregistrer avec le microphone
   Mic: Microphone
+  Live Transcription: Transcription en direct
+  Lookahead: Anticipation
+  Clear: Effacer
   Upload Subtitle Files to translate here: Téléverser ici les fichiers de sous-titres
     à traduire
   Your Auth Key (API KEY): Votre clé d'authentification (API KEY)
@@ -301,6 +316,9 @@ de:
   Youtube: Youtube
   Record with Mic: Mit Mikrofon aufnehmen
   Mic: Mikrofon
+  Live Transcription: Live-Transkription
+  Lookahead: Vorausschau
+  Clear: Leeren
   Upload Subtitle Files to translate here: Untertiteldateien zur Übersetzung hier
     hochladen
   Your Auth Key (API KEY): Ihr Authentifizierungsschlüssel (API-Schlüssel)
@@ -354,6 +372,9 @@ nl:
   Youtube: Youtube
   Record with Mic: Met microfoon opnemen
   Mic: Microfoon
+  Live Transcription: Live transcriptie
+  Lookahead: Vooruitkijken
+  Clear: Wissen
   Upload Subtitle Files to translate here: Upload hier te vertalen ondertitelingsbestanden
   Your Auth Key (API KEY): Jouw autorisatiesleutel (API KEY)
   Source Language: Brontaal
@@ -403,6 +424,9 @@ zh:
   Youtube: Youtube
   Record with Mic: 通过麦克风录制
   Mic: 麦克风
+  Live Transcription: 实时转录
+  Lookahead: 前瞻时间
+  Clear: 清除
   Upload Subtitle Files to translate here: 上传待翻译的字幕文件
   Your Auth Key (API KEY): 填写您的认证令牌(API KEY)
   Source Language: 原语言
@@ -455,6 +479,9 @@ uk:
   Youtube: Youtube
   Record with Mic: Записати з мікрофона
   Mic: Мікрофон
+  Live Transcription: Транскрипція в реальному часі
+  Lookahead: Випередження
+  Clear: Очистити
   Upload Subtitle Files to translate here: Завантажте файли субтитрів для перекладу
     тут
   Your Auth Key (API KEY): Ваш ключ авторизації (API KEY)
@@ -510,6 +537,9 @@ ru:
   Youtube: Youtube
   Record with Mic: Записать с микрофона
   Mic: Микрофон
+  Live Transcription: Транскрибация в реальном времени
+  Lookahead: Опережение
+  Clear: Очистить
   Upload Subtitle Files to translate here: Загрузите файлы субтитров для перевода
     здесь
   Your Auth Key (API KEY): Ваш Auth Key (API KEY)
@@ -564,6 +594,9 @@ tr:
   Youtube: Youtube
   Record with Mic: Mikrofonla Kaydet
   Mic: Mikrofon
+  Live Transcription: Canlı transkripsiyon
+  Lookahead: İleriye bakış
+  Clear: Temizle
   Upload Subtitle Files to translate here: Çeviri için altyazı dosyalarını buraya
     yükle
   Your Auth Key (API KEY): Yetki Anahtarınız (API ANAHTARI)
@@ -618,6 +651,9 @@ eu:
   Youtube: Youtube
   Record with Mic: Mik. bidez grabatu
   Mic: Mik
+  Live Transcription: Zuzeneko transkripzioa
+  Lookahead: Aurrerapena
+  Clear: Garbitu
   Upload Subtitle Files to translate here: Igo hemen azpititulu fitxategia itzulketarako
   Your Auth Key (API KEY): Zure Auth Giltza (API KEY)
   Source Language: Jatorrizko Hizkuntza
@@ -638,6 +674,9 @@ he: # Hebrew
   File: קובץ
   Youtube: יוטיוב
   Mic: מיקרופון
+  Live Transcription: תמלול בזמן אמת
+  Lookahead: זמן המתנה להקשר
+  Clear: ניקוי
   T2T Translation: תרגום T2T
   BGM Separation: הפרדת מוזיקת רקע
   GENERATE SUBTITLE FILE: צור קובץ כתוביות
@@ -712,6 +751,9 @@ zh-TW:
   Youtube: YouTube
   Record with Mic: 使用麥克風錄音
   Mic: 麥克風
+  Live Transcription: 即時轉錄
+  Lookahead: 前瞻時間
+  Clear: 清除
   Upload Subtitle Files to translate here: 在此處上傳要翻譯的字幕檔案
   Your Auth Key (API KEY): 您的驗證金鑰 (API KEY)
   Source Language: 來源語言

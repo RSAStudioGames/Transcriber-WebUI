@@ -1,10 +1,10 @@
-# Whisper-WebUI REST API
-REST API for Whisper-WebUI. Documentation is auto-generated upon deploying the app.
+# Transcriber-WebUI REST API
+REST API for Transcriber-WebUI. Documentation is auto-generated upon deploying the app.
 <br>[Swagger UI](https://github.com/swagger-api/swagger-ui) is available at `app/docs` or root URL with redirection. [Redoc](https://github.com/Redocly/redoc) is available at `app/redoc`.
 
 # Setup and Installation
 
-Installation assumes that you are in the root directory of Whisper-WebUI
+Installation assumes that you are in the root directory of Transcriber-WebUI
 
 1. Create `.env` in `backend/configs/.env`
 ```
@@ -57,27 +57,6 @@ nginx -s stop -c "/path/to/Whisper-WebUI/backend/nginx/nginx.conf"
 You can set some server configurations in [config.yaml](https://github.com/jhj0517/Whisper-WebUI/blob/master/backend/configs/config.yaml). 
 <br>For example, initial model size for Whisper or the cleanup frequency and TTL for cached files.
 <br>If the endpoint generates and saves the file, all output files are stored in the `cache` directory, e.g. separated vocal/instrument files for `/bgm-separation` are saved in `cache` directory.
-
-## Docker
-You can also deploy the server with Docker for easy deployment.
-The Dockerfile should be built when you're in the root directory of Whisper-WebUI.
-
-1. git clone this repository
-```
-git clone https://github.com/jhj0517/Whisper-WebUI.git
-```
-2. Mount volume paths with your local paths in `docker-compose.yaml`
-https://github.com/jhj0517/Whisper-WebUI/blob/1dd708ec3844dbf0c1f77de9ef5764e883dd4c78/backend/docker-compose.yaml#L12-L15
-3. Build the image
-```
-docker compose -f backend/docker-compose.yaml build
-```
-4. Run the container
-```
-docker compose -f backend/docker-compose.yaml up
-```
-
-5. Then you can read docs at `localhost:8000` (default port is set to `8000` in `docker-compose.yaml`) and run your own tests. 
 
 
 # Architecture

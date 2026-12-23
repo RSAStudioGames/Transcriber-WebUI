@@ -1,5 +1,5 @@
-# Whisper-WebUI
-A Gradio-based browser interface for [Whisper](https://github.com/openai/whisper). You can use it as an Easy Subtitle Generator!
+# Transcriber-WebUI
+A Gradio-based browser interface for transcribing audio.
 
 ![screen](https://github.com/user-attachments/assets/caea3afd-a73c-40af-a347-8d57914b1d0f)
 
@@ -13,11 +13,12 @@ A Gradio-based browser interface for [Whisper](https://github.com/openai/whisper
   - Files
   - Youtube
   - Microphone
-- Currently supported subtitle formats : 
+  - Live Transcription
+- Currently supported subtitle formats: 
   - SRT
   - WebVTT
   - LRC
-  - txt (only text file without timeline)
+  - TXT (no timestamps included)
 - Speech to Text Translation to English
 - Text to Text Translation
   - Translate subtitle files using Facebook NLLB models
@@ -53,6 +54,7 @@ git clone https://github.com/jhj0517/Whisper-WebUI.git
 3. Start the WebUI with `uv run app.py`.
 
 # VRAM Usages
+Using a 20 minute interview as a benchmark running on a GTX 1080Ti.
 
 | Model | Precision | Beam size | Time  | Max. GPU memory | Max. CPU memory |
 |-------------------|-----------|-----------|-------|-----------------|-----------------|
@@ -69,5 +71,5 @@ git clone https://github.com/jhj0517/Whisper-WebUI.git
 - [x] Integrate with whisperX (Only speaker diarization part)
 - [x] Add background music separation pre-processing with [UVR](https://github.com/Anjok07/ultimatevocalremovergui)  
 - [x] Add fast api script
+- [x] Support real-time transcription for microphone
 - [ ] Add CLI usages
-- [ ] Support real-time transcription for microphone

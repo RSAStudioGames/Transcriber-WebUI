@@ -1,4 +1,4 @@
-# Whisper-WebUI dependencies
+# Transcriber-WebUI dependencies
 -r ../requirements.txt
 
 # Backend dependencies

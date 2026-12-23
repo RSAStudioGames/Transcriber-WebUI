@@ -1,5 +1,7 @@
 import os
 import argparse
+import subprocess
+import sys
 import gradio as gr
 from gradio_i18n import Translate, gettext as _
 import yaml
@@ -9,6 +11,8 @@ from modules.utils.paths import (FASTER_WHISPER_MODELS_DIR, DIARIZATION_MODELS_D
                                  UVR_MODELS_DIR, I18N_YAML_PATH)
 from modules.utils.files_manager import load_yaml, MEDIA_EXTENSION
 from modules.whisper.cohere_inference import COHERE_LANGUAGES, COHERE_MODELS, cohere_model_path
+from modules.whisper.live_transcription import (LIVE_MODELS, NEMOTRON, NEMOTRON_LANGUAGES,
+                                                LiveRecording, live_model_path)
 from modules.whisper.whisper_factory import WhisperFactory
 from modules.translation.nllb_inference import NLLBInference
 from modules.ui.htmls import *
@@ -20,13 +24,14 @@ from modules.utils.logger import get_logger
 
 
 logger = get_logger()
+SUBTITLE_FORMATS = ["SRT", "SRT + TXT", "WebVTT", "txt", "LRC"]
 
 
 class App:
     def __init__(self, args):
         self.args = args
         # Check every 1 hour (3600) for cached files and delete them if older than 1 day (86400)
-        self.app = gr.Blocks(css=CSS, theme=self.args.theme, delete_cache=(3600, 86400))
+        self.app = gr.Blocks(title="Transcriber-WebUI", css=CSS, theme=self.args.theme, delete_cache=(3600, 86400))
         self.whisper_inf = WhisperFactory.create_whisper_inference(
             whisper_type=self.args.whisper_type,
             whisper_model_dir=self.args.whisper_model_dir,
@@ -65,7 +70,7 @@ class App:
                                    label=_("Model"), allow_custom_value=True)
             dd_lang = gr.Dropdown(label=_("Language"), interactive=True,
                                   **language_options(cohere, whisper_params["lang"]))
-            dd_file_format = gr.Dropdown(choices=["SRT", "SRT + TXT", "WebVTT", "txt", "LRC"], value=whisper_params["file_format"], label=_("File Format"))
+            dd_file_format = gr.Dropdown(choices=SUBTITLE_FORMATS, value=whisper_params["file_format"], label=_("File Format"))
         with gr.Row():
             with gr.Column():
                 cb_translate = gr.Checkbox(value=not cohere and whisper_params["is_translate"],
@@ -132,6 +137,122 @@ class App:
             dd_file_format,
             cb_timestamp
         )
+
+    def create_live_transcription_tab(self):
+        defaults = self.default_params["whisper"]
+        languages = [*NEMOTRON_LANGUAGES, (AUTOMATIC_DETECTION, "auto")]
+        recordings = {}
+        segments = gr.State([])
+        chunk_id = gr.Number(visible=False)
+
+        with gr.Row():
+            mic = gr.Microphone(label=_("Record with Mic"), type="numpy", streaming=True, interactive=True)
+        with gr.Row():
+            model = gr.Dropdown(choices=list(LIVE_MODELS), value=NEMOTRON, label=_("Model"), interactive=True)
+            language = gr.Dropdown(choices=languages, value="auto", label=_("Language"), interactive=True)
+            file_format = gr.Dropdown(choices=SUBTITLE_FORMATS, value=defaults["file_format"],
+                                      label=_("File Format"), interactive=True)
+        with gr.Row():
+            with gr.Column():
+                gr.Checkbox(value=False, label=_("Translate to English?"), interactive=False,
+                            elem_classes=["translate-to-english"])
+            with gr.Column():
+                timestamp = gr.Checkbox(value=defaults["add_timestamp"],
+                                        label=_("Add a timestamp to the end of the filename"), interactive=True)
+        with gr.Accordion(_("Advanced Parameters"), open=False) as advanced:
+            lookahead = gr.Dropdown(choices=[(f"{ms} ms", ms) for ms in (0, 240, 480, 1040)],
+                                    value=240, label=_("Lookahead"), interactive=True,
+                                    info="Higher values give the model more context and delay the transcript.")
+        with gr.Row():
+            export = gr.Button(_("GENERATE SUBTITLE FILE"), variant="primary", interactive=False)
+        with gr.Row():
+            output = gr.Textbox(label=_("Output"), scale=5, show_copy_button=True, interactive=False)
+            files = gr.Files(label=_("Downloadable output file"), scale=3, interactive=False)
+            folder = gr.Button('📂', scale=1)
+        clear = gr.ClearButton([output, files, segments], value=_("Clear"))
+
+        def model_changed(name):
+            nemotron = name == NEMOTRON
+            return (gr.update(choices=languages if nemotron else [("English", "en")],
+                              value="auto" if nemotron else "en", interactive=nemotron),
+                    gr.update(choices=SUBTITLE_FORMATS if nemotron else ["txt"],
+                              value=defaults["file_format"] if nemotron else "txt", interactive=nemotron),
+                    gr.update(visible=nemotron))
+
+        def download_model(event: gr.SelectData):
+            if event.selected and event.value in LIVE_MODELS:
+                try:
+                    live_model_path(event.value)
+                except OSError as exc:
+                    raise gr.Error(f"Could not download {event.value}. Check the connection and available disk space.") from exc
+
+        def disconnect(request: gr.Request):
+            recording = recordings.pop(request.session_hash, None)
+            if recording is not None:
+                recording.close()
+
+        controls = [model, language, lookahead, export, clear]
+
+        def start(name, lang, latency, request: gr.Request):
+            disconnect(request)
+            recordings[request.session_hash] = LiveRecording(name, lang, latency)
+            return "", None, [], *[gr.update(interactive=False) for _ in controls]
+
+        def transcribe(audio, chunk, request: gr.Request):
+            recording = recordings.get(request.session_hash)
+            if recording is None:
+                return gr.skip()
+            try:
+                text = recording.feed(audio, chunk)
+            except Exception as exc:
+                logger.exception("Live transcription failed")
+                raise gr.Error(f"{recording.model_name} could not transcribe the audio. Stop and try again.") from exc
+            return text if text is not None else gr.skip()
+
+        def stop(request: gr.Request):
+            recording = recordings.pop(request.session_hash, None)
+            if recording is None:
+                return gr.skip()
+            try:
+                result = recording.finish()
+            except Exception:
+                logger.exception("Could not finalize live transcription")
+                gr.Warning("The last part of the recording could not be transcribed.")
+                result = recording.segments
+            return ("\n".join(segment.text for segment in result), result,
+                    gr.update(interactive=True), gr.update(interactive=recording.model_name == NEMOTRON),
+                    gr.update(interactive=True), gr.update(interactive=bool(result)), gr.update(interactive=True))
+
+        def save(result, fmt, add_timestamp):
+            if not result:
+                raise gr.Error("Record speech before generating a file.")
+            if fmt != "txt" and result[0].start is None:
+                raise gr.Error("Moonshine supports text export only.")
+            _, paths = self.whisper_inf._export_transcription(result, "Live Transcription", fmt, add_timestamp)
+            return paths
+
+        def open_output_folder():
+            path = os.path.abspath(self.args.output_dir)
+            if os.name == "nt":
+                os.startfile(path)
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+
+        model.change(model_changed, model, [language, file_format, advanced],
+                     queue=False, show_progress="hidden", api_name=False)
+        model.select(download_model, trigger_mode="always_last", show_progress="hidden", api_name=False)
+        mic.start_recording(start, [model, language, lookahead], [output, files, segments, *controls],
+                            queue=False, show_progress="hidden", api_name=False)
+        # Gradio 5.29 can replay the last payload on close. Tag each capture
+        # in the browser so even identical chunks of silence are counted once.
+        mic.stream(transcribe, [mic, chunk_id], output, js="audio => [audio, performance.now()]",
+                   stream_every=0.32, concurrency_limit=None,
+                   show_progress="hidden", api_name=False)
+        mic.stop_recording(stop, outputs=[output, segments, *controls], show_progress="hidden", api_name=False)
+        clear.click(lambda: gr.update(interactive=False), outputs=export, queue=False, api_name=False)
+        export.click(save, [segments, file_format, timestamp], files, api_name=False)
+        folder.click(open_output_folder, api_name=False)
+        self.app.unload(disconnect)
 
     def launch(self):
         translation_params = self.default_params["translation"]
@@ -232,7 +353,10 @@ class App:
                                       outputs=[tb_indicator, files_subtitles])
                         btn_openfolder.click(fn=lambda: self.open_folder("outputs"), inputs=None, outputs=None)
 
-                    with gr.TabItem(_("T2T Translation")):  # tab 4
+                    with gr.TabItem(_("Live Transcription")):  # tab4
+                        self.create_live_transcription_tab()
+
+                    with gr.TabItem(_("T2T Translation")):  # tab5
                         with gr.Row():
                             file_subs = gr.Files(type="filepath", label=_("Upload Subtitle Files to translate here"))
 
