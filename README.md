@@ -80,6 +80,8 @@ Please follow the links below to install the necessary software:
 
 After installing FFmpeg, **make sure to add the `FFmpeg/bin` folder to your system PATH!**
 
+Use **CUDA Toolkit 12.x** when compiling `transcribe.cpp` for NVIDIA Pascal GPUs.
+
 ### Installation Using the Script Files
 
 1. git clone this repository
