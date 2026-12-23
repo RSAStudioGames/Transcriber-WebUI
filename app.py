@@ -65,7 +65,7 @@ class App:
                                    label=_("Model"), allow_custom_value=True)
             dd_lang = gr.Dropdown(label=_("Language"), interactive=True,
                                   **language_options(cohere, whisper_params["lang"]))
-            dd_file_format = gr.Dropdown(choices=["SRT", "WebVTT", "txt", "LRC"], value=whisper_params["file_format"], label=_("File Format"))
+            dd_file_format = gr.Dropdown(choices=["SRT", "SRT + TXT", "WebVTT", "txt", "LRC"], value=whisper_params["file_format"], label=_("File Format"))
         with gr.Row():
             cb_translate = gr.Checkbox(value=not cohere and whisper_params["is_translate"],
                                        label=_("Translate to English?"), interactive=not cohere)

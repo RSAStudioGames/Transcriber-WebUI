@@ -20,7 +20,7 @@ from modules.utils.constants import *
 from modules.utils.logger import get_logger
 from modules.utils.subtitle_manager import *
 from modules.utils.youtube_manager import get_ytdata, get_ytaudio
-from modules.utils.files_manager import get_media_files, format_gradio_files, load_yaml, save_yaml, read_file
+from modules.utils.files_manager import get_media_files, format_gradio_files, load_yaml, save_yaml
 from modules.utils.audio_manager import validate_audio
 from modules.whisper.cohere_inference import COHERE_MODELS, CohereInference
 from modules.whisper.data_classes import *
@@ -116,7 +116,7 @@ class BaseTranscriptionPipeline(ABC):
         progress: gr.Progress
             Indicator to show progress directly in gradio.
         file_format: str
-            Subtitle file format between ["SRT", "WebVTT", "txt", "lrc"]
+            Output format selected in the File Format dropdown.
         add_timestamp: bool
             Whether to add a timestamp at the end of the filename.
         progress_callback: Optional[Callable]
@@ -231,6 +231,23 @@ class BaseTranscriptionPipeline(ABC):
         total_elapsed_time = time.time() - start_time
         return result, total_elapsed_time
 
+    def _export_transcription(self, segments: List[Segment], file_name: str, file_format: str,
+                              add_timestamp: bool, extra_dir=None, **writer_options) -> Tuple[str, List[str]]:
+        formats = ("srt", "txt") if file_format == "SRT + TXT" else (file_format,)
+        if add_timestamp:
+            file_name += datetime.now().strftime("-%m%d%H%M%S")
+
+        paths = []
+        for fmt in formats:
+            content, path = generate_file(fmt, self.output_dir, segments, file_name,
+                                          add_timestamp=False, **writer_options)
+            if not paths:
+                preview = content
+            paths.append(path)
+            if extra_dir is not None and os.path.abspath(extra_dir) != os.path.abspath(self.output_dir):
+                generate_file(fmt, extra_dir, segments, file_name, add_timestamp=False, **writer_options)
+        return preview, paths
+
     def transcribe_file(self,
                         files: Optional[List] = None,
                         input_folder_path: Optional[str] = None,
@@ -258,7 +275,7 @@ class BaseTranscriptionPipeline(ABC):
             to the original output directory. This feature is only available when using `input_folder_path`, because
             gradio only allows to use cached file path in the function yet.
         file_format: str
-            Subtitle File format to write from gr.Dropdown(). Supported format: [SRT, WebVTT, txt]
+            Output format selected in the File Format dropdown.
         add_timestamp: bool
             Boolean value from gr.Checkbox() that determines whether to add a timestamp at the end of the subtitle filename.
         progress: gr.Progress
@@ -271,7 +288,7 @@ class BaseTranscriptionPipeline(ABC):
         result_str:
             Result of transcription to return to gr.Textbox()
         result_file_path:
-            Output file path to return to gr.Files()
+            Output file paths to return to gr.Files()
         """
         try:
             params = TranscriptionPipelineParams.from_list(list(pipeline_params))
@@ -286,7 +303,10 @@ class BaseTranscriptionPipeline(ABC):
             if files and isinstance(files[0], gr.utils.NamedString):
                 files = [file.name for file in files]
 
-            files_info = {}
+            used_names = set()
+            result_file_paths = []
+            total_result = ''
+            total_time = 0
             for file in files:
                 transcribed_segments, time_for_task = self.run(
                     file,
@@ -297,40 +317,25 @@ class BaseTranscriptionPipeline(ABC):
                     *pipeline_params,
                 )
 
-                file_name, file_ext = os.path.splitext(os.path.basename(file))
-                if save_same_dir and input_folder_path:
-                    output_dir = os.path.dirname(file)
-                    subtitle, file_path = generate_file(
-                        output_dir=output_dir,
-                        output_file_name=file_name,
-                        output_format=file_format,
-                        result=transcribed_segments,
-                        add_timestamp=add_timestamp,
-                        **writer_options
-                    )
+                stem = os.path.splitext(os.path.basename(file))[0]
+                file_name = stem
+                suffix = 2
+                while file_name in used_names:
+                    file_name = f"{stem}-{suffix}"
+                    suffix += 1
+                used_names.add(file_name)
 
-                subtitle, file_path = generate_file(
-                    output_dir=self.output_dir,
-                    output_file_name=file_name,
-                    output_format=file_format,
-                    result=transcribed_segments,
-                    add_timestamp=add_timestamp,
-                    **writer_options
+                extra_dir = os.path.dirname(file) if save_same_dir and input_folder_path else None
+                subtitle, paths = self._export_transcription(
+                    transcribed_segments, file_name, file_format, add_timestamp, extra_dir, **writer_options
                 )
-                files_info[file_name] = {"subtitle": read_file(file_path), "time_for_task": time_for_task, "path": file_path}
-
-            total_result = ''
-            total_time = 0
-            for file_name, info in files_info.items():
+                result_file_paths.extend(paths)
                 total_result += '------------------------------------\n'
-                total_result += f'{file_name}\n\n'
-                total_result += f'{info["subtitle"]}'
-                total_time += info["time_for_task"]
+                total_result += f'{file_name}\n\n{subtitle}'
+                total_time += time_for_task
 
-            result_str = f"Done in {self.format_time(total_time)}! Subtitle is in the outputs folder.\n\n{total_result}"
-            result_file_path = [info['path'] for info in files_info.values()]
-
-            return result_str, result_file_path
+            result_str = f"Done in {self.format_time(total_time)}! Saved to the outputs folder.\n\n{total_result}"
+            return result_str, result_file_paths
 
         except Exception as e:
             raise RuntimeError(f"Error transcribing file: {e}") from e
@@ -341,7 +346,7 @@ class BaseTranscriptionPipeline(ABC):
                        add_timestamp: bool = True,
                        progress=gr.Progress(),
                        *pipeline_params,
-                       ) -> Tuple[str, str]:
+                       ) -> Tuple[str, Union[str, List[str]]]:
         """
         Write subtitle file from microphone
 
@@ -350,7 +355,7 @@ class BaseTranscriptionPipeline(ABC):
         mic_audio: str
             Audio file path from gr.Microphone()
         file_format: str
-            Subtitle File format to write from gr.Dropdown(). Supported format: [SRT, WebVTT, txt]
+            Output format selected in the File Format dropdown.
         add_timestamp: bool
             Boolean value from gr.Checkbox() that determines whether to add a timestamp at the end of the filename.
         progress: gr.Progress
@@ -363,7 +368,7 @@ class BaseTranscriptionPipeline(ABC):
         result_str:
             Result of transcription to return to gr.Textbox()
         result_file_path:
-            Output file path to return to gr.Files()
+            Output file paths to return to gr.Files()
         """
         try:
             params = TranscriptionPipelineParams.from_list(list(pipeline_params))
@@ -383,17 +388,12 @@ class BaseTranscriptionPipeline(ABC):
             progress(1, desc="Completed!")
 
             file_name = "Mic"
-            subtitle, file_path = generate_file(
-                output_dir=self.output_dir,
-                output_file_name=file_name,
-                output_format=file_format,
-                result=transcribed_segments,
-                add_timestamp=add_timestamp,
-                **writer_options
+            subtitle, paths = self._export_transcription(
+                transcribed_segments, file_name, file_format, add_timestamp, **writer_options
             )
 
-            result_str = f"Done in {self.format_time(time_for_task)}! Subtitle file is in the outputs folder.\n\n{subtitle}"
-            return result_str, file_path
+            result_str = f"Done in {self.format_time(time_for_task)}! Saved to the outputs folder.\n\n{subtitle}"
+            return result_str, paths[0] if len(paths) == 1 else paths
         except Exception as e:
             raise RuntimeError(f"Error transcribing mic: {e}") from e
 
@@ -403,7 +403,7 @@ class BaseTranscriptionPipeline(ABC):
                            add_timestamp: bool = True,
                            progress=gr.Progress(),
                            *pipeline_params,
-                           ) -> Tuple[str, str]:
+                           ) -> Tuple[str, Union[str, List[str]]]:
         """
         Write subtitle file from Youtube
 
@@ -412,7 +412,7 @@ class BaseTranscriptionPipeline(ABC):
         youtube_link: str
             URL of the Youtube video to transcribe from gr.Textbox()
         file_format: str
-            Subtitle File format to write from gr.Dropdown(). Supported format: [SRT, WebVTT, txt]
+            Output format selected in the File Format dropdown.
         add_timestamp: bool
             Boolean value from gr.Checkbox() that determines whether to add a timestamp at the end of the filename.
         progress: gr.Progress
@@ -425,7 +425,7 @@ class BaseTranscriptionPipeline(ABC):
         result_str:
             Result of transcription to return to gr.Textbox()
         result_file_path:
-            Output file path to return to gr.Files()
+            Output file paths to return to gr.Files()
         """
         try:
             params = TranscriptionPipelineParams.from_list(list(pipeline_params))
@@ -449,21 +449,16 @@ class BaseTranscriptionPipeline(ABC):
             progress(1, desc="Completed!")
 
             file_name = safe_filename(yt.title)
-            subtitle, file_path = generate_file(
-                output_dir=self.output_dir,
-                output_file_name=file_name,
-                output_format=file_format,
-                result=transcribed_segments,
-                add_timestamp=add_timestamp,
-                **writer_options
+            subtitle, paths = self._export_transcription(
+                transcribed_segments, file_name, file_format, add_timestamp, **writer_options
             )
 
-            result_str = f"Done in {self.format_time(time_for_task)}! Subtitle file is in the outputs folder.\n\n{subtitle}"
+            result_str = f"Done in {self.format_time(time_for_task)}! Saved to the outputs folder.\n\n{subtitle}"
 
             if os.path.exists(audio):
                 os.remove(audio)
 
-            return result_str, file_path
+            return result_str, paths[0] if len(paths) == 1 else paths
 
         except Exception as e:
             raise RuntimeError(f"Error transcribing youtube: {e}") from e
