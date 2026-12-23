@@ -1,7 +1,7 @@
 # Transcriber-WebUI
 A Gradio-based browser interface for transcribing audio.
 
-![screen](https://github.com/user-attachments/assets/caea3afd-a73c-40af-a347-8d57914b1d0f)
+<img width="1302" height="644" alt="image" src="https://github.com/user-attachments/assets/1c031a52-eb3d-4bff-9ef0-afbb762d9076" />
 
 # Feature
 - Select the backend implementation you want to use between:
