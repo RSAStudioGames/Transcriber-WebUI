@@ -4,6 +4,7 @@ import ctranslate2
 import gradio as gr
 import torchaudio
 from abc import ABC, abstractmethod
+from threading import Lock
 from typing import BinaryIO, Union, Tuple, List, Callable
 import numpy as np
 from datetime import datetime
@@ -21,6 +22,7 @@ from modules.utils.subtitle_manager import *
 from modules.utils.youtube_manager import get_ytdata, get_ytaudio
 from modules.utils.files_manager import get_media_files, format_gradio_files, load_yaml, save_yaml, read_file
 from modules.utils.audio_manager import validate_audio
+from modules.whisper.cohere_inference import COHERE_MODELS, CohereInference
 from modules.whisper.data_classes import *
 from modules.diarize.diarizer import Diarizer
 from modules.vad.silero_vad import SileroVAD
@@ -49,6 +51,7 @@ class BaseTranscriptionPipeline(ABC):
             output_dir=os.path.join(output_dir, "UVR")
         )
 
+        self._transcription_lock = Lock()
         self.model = None
         self.current_model_size = None
         self.available_models = whisper.available_models()
@@ -75,6 +78,22 @@ class BaseTranscriptionPipeline(ABC):
                      ):
         """Initialize whisper model"""
         pass
+
+    def _transcribe_selected(self, audio, params: WhisperParams, progress, progress_callback) -> List[Segment]:
+        if params.model_size in COHERE_MODELS:
+            if self.model is None or self.current_model_size != params.model_size:
+                if self.model is not None:
+                    self.offload()
+                progress(0, desc="Initializing Model..")
+                self.model = CohereInference(params.model_size)
+                self.current_model_size = params.model_size
+            progress(0, desc="Transcribing..")
+            return self.model.transcribe(audio, params.lang)
+
+        if isinstance(self.model, CohereInference):
+            self.offload()
+        segments, _ = self.transcribe(audio, progress, progress_callback, *params.to_list())
+        return segments
 
     def run(self,
             audio: Union[str, BinaryIO, np.ndarray],
@@ -169,14 +188,13 @@ class BaseTranscriptionPipeline(ABC):
             else:
                 vad_params.vad_filter = False
 
-        result, elapsed_time_transcription = self.transcribe(
-            audio,
-            progress,
-            progress_callback,
-            *whisper_params.to_list()
-        )
-        if whisper_params.enable_offload:
-            self.offload()
+        # The file, microphone and YouTube tabs share one loaded model.
+        with self._transcription_lock:
+            try:
+                result = self._transcribe_selected(audio, whisper_params, progress, progress_callback)
+            finally:
+                if whisper_params.enable_offload:
+                    self.offload()
 
         if vad_params.vad_filter:
             restored_result = self.vad.restore_speech_timestamps(
@@ -466,9 +484,12 @@ class BaseTranscriptionPipeline(ABC):
 
     def offload(self):
         """Offload the model and free up the memory"""
+        if isinstance(self.model, CohereInference):
+            self.model.close()
         if self.model is not None:
             del self.model
             self.model = None
+            self.current_model_size = None
         if self.device == "cuda":
             torch.cuda.empty_cache()
             torch.cuda.reset_max_memory_allocated()
@@ -552,6 +573,11 @@ class BaseTranscriptionPipeline(ABC):
         Validate gradio specific values that can't be displayed as None in the UI.
         Related issue : https://github.com/gradio-app/gradio/issues/8723
         """
+        if params.whisper.model_size in COHERE_MODELS:
+            params.whisper.is_translate = False
+            params.whisper.initial_prompt = None
+            params.whisper.hotwords = None
+
         if params.whisper.lang is None:
             pass
         elif params.whisper.lang == AUTOMATIC_DETECTION:

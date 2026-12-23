@@ -8,6 +8,7 @@ from modules.utils.paths import (FASTER_WHISPER_MODELS_DIR, DIARIZATION_MODELS_D
                                  INSANELY_FAST_WHISPER_MODELS_DIR, NLLB_MODELS_DIR, DEFAULT_PARAMETERS_CONFIG_PATH,
                                  UVR_MODELS_DIR, I18N_YAML_PATH)
 from modules.utils.files_manager import load_yaml, MEDIA_EXTENSION
+from modules.whisper.cohere_inference import COHERE_LANGUAGES, COHERE_MODELS, cohere_model_path
 from modules.whisper.whisper_factory import WhisperFactory
 from modules.translation.nllb_inference import NLLBInference
 from modules.ui.htmls import *
@@ -51,17 +52,23 @@ class App:
         vad_params = self.default_params["vad"]
         diarization_params = self.default_params["diarization"]
         uvr_params = self.default_params["bgm_separation"]
+        cohere = whisper_params["model_size"] in COHERE_MODELS
+
+        def language_options(use_cohere, language):
+            languages = COHERE_LANGUAGES if use_cohere else self.whisper_inf.available_langs
+            return dict(choices=languages + [AUTOMATIC_DETECTION],
+                        value=language if language in languages else AUTOMATIC_DETECTION)
 
         with gr.Row():
-            dd_model = gr.Dropdown(choices=self.whisper_inf.available_models, value=whisper_params["model_size"],
+            dd_model = gr.Dropdown(choices=[*self.whisper_inf.available_models, *COHERE_MODELS],
+                                   value=whisper_params["model_size"],
                                    label=_("Model"), allow_custom_value=True)
-            dd_lang = gr.Dropdown(choices=self.whisper_inf.available_langs + [AUTOMATIC_DETECTION],
-                                  value=AUTOMATIC_DETECTION if whisper_params["lang"] == AUTOMATIC_DETECTION.unwrap()
-                                  else whisper_params["lang"], label=_("Language"))
+            dd_lang = gr.Dropdown(label=_("Language"), interactive=True,
+                                  **language_options(cohere, whisper_params["lang"]))
             dd_file_format = gr.Dropdown(choices=["SRT", "WebVTT", "txt", "LRC"], value=whisper_params["file_format"], label=_("File Format"))
         with gr.Row():
-            cb_translate = gr.Checkbox(value=whisper_params["is_translate"], label=_("Translate to English?"),
-                                       interactive=True)
+            cb_translate = gr.Checkbox(value=not cohere and whisper_params["is_translate"],
+                                       label=_("Translate to English?"), interactive=not cohere)
         with gr.Row():
             cb_timestamp = gr.Checkbox(value=whisper_params["add_timestamp"],
                                        label=_("Add a timestamp to the end of the filename"),
@@ -72,6 +79,35 @@ class App:
                                                             whisper_type=self.args.whisper_type,
                                                             available_compute_types=self.whisper_inf.available_compute_types,
                                                             compute_type=self.whisper_inf.current_compute_type)
+
+        # Keep the positional input order used by TranscriptionPipelineParams.
+        whisper_inputs = [dd_model, dd_lang, cb_translate] + whisper_inputs
+        controls = dict(zip(WhisperParams.model_fields, whisper_inputs, strict=True))
+        timestamps = controls["word_timestamps"]
+        whisper_timestamps = timestamps.visible
+        timestamps.visible = cohere or whisper_timestamps
+        shared = {"model_size", "lang", "is_translate", "word_timestamps", "enable_offload"}
+        whisper_only = [control for name, control in controls.items() if name not in shared and control.visible]
+        for control in whisper_only:
+            control.visible = control.interactive = not cohere
+
+        def model_changed(model, language):
+            use_cohere = model in COHERE_MODELS
+            return [
+                gr.update(**language_options(use_cohere, language)),
+                gr.update(interactive=False, value=False) if use_cohere else gr.update(interactive=True),
+                gr.update(visible=use_cohere or whisper_timestamps),
+                *(gr.update(visible=not use_cohere, interactive=not use_cohere) for _ in whisper_only),
+            ]
+
+        def download_selected_model(event: gr.SelectData):
+            if event.selected and event.value in COHERE_MODELS:
+                cohere_model_path(event.value)
+
+        dd_model.change(model_changed, inputs=[dd_model, dd_lang],
+                        outputs=[dd_lang, cb_translate, timestamps, *whisper_only],
+                        queue=False, show_progress="hidden", api_name=False)
+        dd_model.select(download_selected_model, trigger_mode="always_last", show_progress="hidden", api_name=False)
 
         with gr.Accordion(_("Background Music Remover Filter"), open=False):
             uvr_inputs = BGMSeparationParams.to_gradio_input(defaults=uvr_params,
@@ -87,7 +123,7 @@ class App:
                                                                     available_devices=self.whisper_inf.diarizer.available_device,
                                                                     device=self.whisper_inf.diarizer.device)
 
-        pipeline_inputs = [dd_model, dd_lang, cb_translate] + whisper_inputs + vad_inputs + diarization_inputs + uvr_inputs
+        pipeline_inputs = whisper_inputs + vad_inputs + diarization_inputs + uvr_inputs
 
         return (
             pipeline_inputs,

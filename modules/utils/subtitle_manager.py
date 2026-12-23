@@ -103,7 +103,8 @@ class WriteTXT(ResultWriter):
         self, result: Union[Dict, List[Segment]], file: TextIO, options: Optional[dict] = None, **kwargs
     ):
         for segment in result["segments"]:
-            print(segment["text"].strip(), file=file, flush=True)
+            if segment["text"] is not None:
+                print(segment["text"].strip(), file=file, flush=True)
 
     def to_segments(self, file_path: str):
         segments = []
@@ -198,7 +199,7 @@ class SubtitlesWriter(ResultWriter):
             if len(subtitle) > 0:
                 yield subtitle
 
-        if len(result["segments"]) > 0 and "words" in result["segments"][0] and result["segments"][0]["words"]:
+        if result["segments"] and all(segment.get("words") for segment in result["segments"]):
             for subtitle in iterate_subtitles():
                 subtitle_start = self.format_timestamp(subtitle[0]["start"])
                 subtitle_end = self.format_timestamp(subtitle[-1]["end"])
