@@ -30,9 +30,6 @@ A Gradio-based browser interface for transcribing audio.
       1. https://huggingface.co/pyannote/speaker-diarization-3.1
       2. https://huggingface.co/pyannote/segmentation-3.0
 
-### Pipeline Diagram
-![Transcription Pipeline](https://github.com/user-attachments/assets/1d8c63ac-72a4-4a0b-9db0-e03695dcf088)
-
 # Installation and Running
 
 ## Prerequisite
