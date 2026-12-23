@@ -154,9 +154,6 @@ class App:
                                       label=_("File Format"), interactive=True)
         with gr.Row():
             with gr.Column():
-                gr.Checkbox(value=False, label=_("Translate to English?"), interactive=False,
-                            elem_classes=["translate-to-english"])
-            with gr.Column():
                 timestamp = gr.Checkbox(value=defaults["add_timestamp"],
                                         label=_("Add a timestamp to the end of the filename"), interactive=True)
         with gr.Accordion(_("Advanced Parameters"), open=False) as advanced:
