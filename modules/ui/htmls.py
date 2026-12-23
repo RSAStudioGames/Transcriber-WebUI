@@ -1,4 +1,7 @@
 CSS = """
+.translate-to-english label.disabled {
+    opacity: 0.5;
+}
 .bmc-button {
     padding: 2px 5px;
     border-radius: 5px;

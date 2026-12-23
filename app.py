@@ -67,12 +67,14 @@ class App:
                                   **language_options(cohere, whisper_params["lang"]))
             dd_file_format = gr.Dropdown(choices=["SRT", "SRT + TXT", "WebVTT", "txt", "LRC"], value=whisper_params["file_format"], label=_("File Format"))
         with gr.Row():
-            cb_translate = gr.Checkbox(value=not cohere and whisper_params["is_translate"],
-                                       label=_("Translate to English?"), interactive=not cohere)
-        with gr.Row():
-            cb_timestamp = gr.Checkbox(value=whisper_params["add_timestamp"],
-                                       label=_("Add a timestamp to the end of the filename"),
-                                       interactive=True)
+            with gr.Column():
+                cb_translate = gr.Checkbox(value=not cohere and whisper_params["is_translate"],
+                                           label=_("Translate to English?"), interactive=not cohere,
+                                           elem_classes=["translate-to-english"])
+            with gr.Column():
+                cb_timestamp = gr.Checkbox(value=whisper_params["add_timestamp"],
+                                           label=_("Add a timestamp to the end of the filename"),
+                                           interactive=True)
 
         with gr.Accordion(_("Advanced Parameters"), open=False):
             whisper_inputs = WhisperParams.to_gradio_inputs(defaults=whisper_params, only_advanced=True,
