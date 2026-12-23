@@ -15,9 +15,11 @@ torchaudio>=2.8.0,<2.9.0 # 2.9 deprecates used functions
 git+https://github.com/jhj0517/jhj0517-whisper.git
 faster-whisper==1.1.1
 transcribe-cpp==0.6.0
-# Upstream publishes CUDA wheels on GitHub. They also include Vulkan and CPU.
-transcribe-cpp-native-cu12 @ https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/transcribe_cpp_native_cu12-0.6.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=308f4856e5da1da06a25c20d3d817a1323d94eb693c593cd34d6fc4569c1b86c ; sys_platform == "linux" and platform_machine == "x86_64"
+
+# transcribe.cpp
+transcribe-cpp-native-cc61 @ https://github.com/RSAStudioGames/transcribe-cpp-binaries/releases/download/v0.6.0/transcribe_cpp_native_cc61-0.6.0%2Bcu129.sm61-py3-none-linux_x86_64.whl#sha256=fd0576c9611b4e07b9b96223b54ec4b11ba7453078ca5729850d3d7bd0c02169 ; sys_platform == "linux" and platform_machine == "x86_64"
 transcribe-cpp-native-cu12 @ https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/transcribe_cpp_native_cu12-0.6.0-py3-none-win_amd64.whl#sha256=7dc835d3bc2225746e726c6b5b9e71158e86276e80ee2fee93019363e07b7bbc ; sys_platform == "win32" and platform_machine == "AMD64"
+
 av==18.0.0
 transformers==4.47.1
 gradio==5.29.0
