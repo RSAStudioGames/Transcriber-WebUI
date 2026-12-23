@@ -8,7 +8,7 @@ A Gradio-based browser interface for transcribing audio.
    - [openai/whisper](https://github.com/openai/whisper)
    - [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper)
    - [Vaibhavs10/insanely-fast-whisper](https://github.com/Vaibhavs10/insanely-fast-whisper)
-   - [handy-computer/transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (transcribe.cpp)
+   - [handy-computer/transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)
 - Generate subtitles from various sources, including:
   - Files
   - Youtube
